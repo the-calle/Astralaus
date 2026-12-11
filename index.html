@@ -20,7 +20,7 @@
         -webkit-font-smoothing: antialiased;
         --ink: #f1f0eb;
         --muted: #777e88;
-        --serif: Iowan Old Style, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        --serif: "Avenir Next", Avenir, "Segoe UI", sans-serif;
       }
 
       * {
@@ -542,15 +542,28 @@
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        padding: 10px 13px;
-        border: 1px solid rgb(226 237 240 / 14%);
-        border-radius: 6px;
-        background: #101010;
-        color: #eef0ed;
-        font-size: 13px;
+        padding: 14px 16px 13px;
+        border: 1px solid rgb(255 255 255 / 78%);
+        border-radius: 18px;
+        background: #fff;
+        color: #17191c;
+        font-size: 14px;
         line-height: 1.45;
-        box-shadow: 0 8px 28px rgb(0 0 0 / 30%);
+        box-shadow: 0 12px 30px rgb(0 0 0 / 35%), 0 0 18px rgb(255 255 255 / 18%);
         transform: translate(-50%, calc(-100% - 14px));
+      }
+
+      .wish-popover::after {
+        width: 10px;
+        height: 10px;
+        position: absolute;
+        bottom: -6px;
+        left: 50%;
+        border-right: 1px solid rgb(255 255 255 / 78%);
+        border-bottom: 1px solid rgb(255 255 255 / 78%);
+        background: #fff;
+        content: "";
+        transform: translateX(-50%) rotate(45deg);
       }
 
       .wish-popover[hidden] {
@@ -565,12 +578,13 @@
       .wish-popover-message {
         display: block;
         font-family: var(--serif);
+        font-size: 15px;
       }
 
       .wish-popover-time {
         display: block;
         margin-top: 5px;
-        color: #9ba8b5;
+        color: #70757c;
         font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
         font-size: 9px;
         font-style: normal;
@@ -863,7 +877,6 @@
           id="wish-message"
           name="message"
           rows="1"
-          maxlength="140"
           placeholder="Din hälsning blir en stjärna"
           required
         ></textarea>
@@ -903,6 +916,7 @@
         const announcement = document.querySelector("#announcement");
         const backgroundCanvas = document.querySelector("#space-background");
         const backgroundContext = backgroundCanvas.getContext("2d");
+        const maxMessageLength = 140;
         const cosmicDepth = document.querySelector(".cosmic-depth");
         const nebulae = document.querySelectorAll(".nebula");
         const distantGalaxies = document.querySelectorAll(".distant-galaxy");
@@ -1025,8 +1039,9 @@
           };
           const daysAgo = Math.floor(random() * 46);
           const hour = 8 + Math.floor(random() * 16);
-          const minute = Math.floor(random() * 12) * 5;
-          return new Date(Date.UTC(2026, 11, 11 - daysAgo, hour - 1, minute)).toISOString();
+          const minute = Math.floor(random() * 60);
+          const second = Math.floor(random() * 60);
+          return new Date(Date.UTC(2026, 11, 11 - daysAgo, hour - 1, minute, second)).toISOString();
         }
 
         let wishes = [];
@@ -1515,7 +1530,9 @@
 
         form.addEventListener("submit", async (event) => {
           event.preventDefault();
-          const message = input.value.trim();
+          const message = Array.from(input.value.trim().replaceAll("<3", "♡"))
+            .slice(0, maxMessageLength)
+            .join("");
           if (!message) {
             input.focus();
             return;
@@ -1568,6 +1585,8 @@
         });
 
         input.addEventListener("input", () => {
+          input.value = input.value.replaceAll("<3", "♡");
+          input.value = Array.from(input.value).slice(0, maxMessageLength).join("");
           input.style.height = "auto";
           input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
           hint.textContent = "";
