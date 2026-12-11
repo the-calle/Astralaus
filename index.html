@@ -494,10 +494,10 @@
         position: relative;
         grid-area: 1 / 1;
         background: var(--star-color, #fff);
+        -webkit-clip-path: polygon(50% 0%, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0% 50%, 40% 38%);
         clip-path: polygon(50% 0%, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0% 50%, 40% 38%);
         opacity: var(--star-opacity, 1);
-        rotate: var(--star-rotation, 0deg);
-        translate: 0 0;
+        transform: rotate(var(--star-rotation, 0deg));
         filter:
           drop-shadow(0 0 7px var(--star-glow, rgb(180 220 255 / 90%)))
           drop-shadow(0 0 15px var(--star-glow, rgb(180 220 255 / 90%)))
@@ -508,14 +508,17 @@
       }
 
       .star-shape-five::before {
+        -webkit-clip-path: polygon(50% 0%, 61% 35%, 98% 36%, 69% 58%, 79% 96%, 50% 74%, 21% 96%, 31% 58%, 2% 36%, 39% 35%);
         clip-path: polygon(50% 0%, 61% 35%, 98% 36%, 69% 58%, 79% 96%, 50% 74%, 21% 96%, 31% 58%, 2% 36%, 39% 35%);
       }
 
       .star-shape-six::before {
+        -webkit-clip-path: polygon(50% 0%, 59% 35%, 85% 15%, 69% 41%, 100% 50%, 69% 59%, 85% 85%, 59% 65%, 50% 100%, 41% 65%, 15% 85%, 31% 59%, 0% 50%, 31% 41%, 15% 15%, 41% 35%);
         clip-path: polygon(50% 0%, 59% 35%, 85% 15%, 69% 41%, 100% 50%, 69% 59%, 85% 85%, 59% 65%, 50% 100%, 41% 65%, 15% 85%, 31% 59%, 0% 50%, 31% 41%, 15% 15%, 41% 35%);
       }
 
       .star-shape-diamond::before {
+        -webkit-clip-path: polygon(50% 0%, 57% 42%, 83% 17%, 61% 46%, 100% 50%, 61% 54%, 83% 83%, 57% 58%, 50% 100%, 43% 58%, 17% 83%, 39% 54%, 0% 50%, 39% 46%, 17% 17%, 43% 42%);
         clip-path: polygon(50% 0%, 57% 42%, 83% 17%, 61% 46%, 100% 50%, 61% 54%, 83% 83%, 57% 58%, 50% 100%, 43% 58%, 17% 83%, 39% 54%, 0% 50%, 39% 46%, 17% 17%, 43% 42%);
       }
 
@@ -589,6 +592,37 @@
         font-size: 9px;
         font-style: normal;
         letter-spacing: 0.025em;
+      }
+
+      .wish-popover-close {
+        display: none;
+        width: 24px;
+        height: 24px;
+        position: absolute;
+        top: 8px;
+        right: 9px;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #70757c;
+        cursor: pointer;
+      }
+
+      .wish-popover-close:hover {
+        background: #eef0f2;
+        color: #17191c;
+      }
+
+      .wish-popover-close:focus-visible {
+        outline: 2px solid #17191c;
+        outline-offset: 2px;
+      }
+
+      .wish-popover-close svg {
+        width: 14px;
+        height: 14px;
       }
 
       .wish-delete-button {
@@ -713,11 +747,11 @@
       @keyframes appear {
         from {
           opacity: 0;
-          transform: scale(0.15);
+          transform: rotate(var(--star-rotation, 0deg)) scale(0.15);
         }
         to {
           opacity: 1;
-          transform: scale(1);
+          transform: rotate(var(--star-rotation, 0deg)) scale(1);
         }
       }
 
@@ -800,16 +834,38 @@
 
       @media (max-width: 540px) {
         .brand-options {
-          top: 59px;
-          left: 50%;
+          top: 25px;
+          left: 22px;
           gap: 14px;
           font-size: 9px;
-          transform: translateX(-50%);
+          transform: none;
         }
 
         .entry-dock {
-          width: calc(100% - 36px);
-          bottom: 48px;
+          width: 100%;
+          bottom: 0;
+          left: 0;
+          padding: 14px 18px 16px;
+          background: #000;
+          border-top: 1px solid rgb(255 255 255 / 6%);
+          transform: none;
+        }
+
+        .wish-popover {
+          bottom: 0;
+          transform: translateX(-50%);
+        }
+
+        .wish-popover::after {
+          display: none;
+        }
+
+        .wish-popover-content {
+          padding-right: 24px;
+        }
+
+        .wish-popover-close {
+          display: grid;
         }
 
         .wish-form {
@@ -907,6 +963,7 @@
       (() => {
         const form = document.querySelector("#wish-form");
         const input = document.querySelector("#wish-message");
+        const entryDock = document.querySelector(".entry-dock");
         const stars = document.querySelector("#stars");
         const count = document.querySelector("#star-count");
         const mineFilter = document.querySelector("#mine-filter");
@@ -1221,6 +1278,7 @@
         let idleProjectionTimer = null;
         let lastProjectionTime = 0;
         let showOnlyMine = false;
+        let activeWishStar = null;
 
         function scheduleProjection() {
           if (idleProjectionTimer !== null) {
@@ -1257,15 +1315,43 @@
           return starLayouts.get(index);
         }
 
+        function positionWishPopover() {
+          if (!activeWishStar || popover.hidden) return;
+          if (window.matchMedia("(max-width: 540px)").matches) {
+            popover.style.left = "50%";
+            popover.style.top = "auto";
+            popover.style.bottom = `${entryDock.getBoundingClientRect().height + 12}px`;
+            return;
+          }
+          const bounds = activeWishStar.getBoundingClientRect();
+          popover.style.left = `${bounds.left + bounds.width / 2}px`;
+          popover.style.top = `${bounds.top}px`;
+          popover.style.bottom = "auto";
+        }
+
+        function hideWishPopover() {
+          window.clearTimeout(showWish.timer);
+          activeWishStar = null;
+          popover.hidden = true;
+        }
+
         function showWish(star, wish) {
-          const bounds = star.getBoundingClientRect();
           const content = document.createElement("div");
           const messageCaption = document.createElement("span");
           const dateCaption = document.createElement("time");
+          const closeButton = document.createElement("button");
           const isMine = Boolean(wish.id && mineIds.has(wish.id));
           content.className = "wish-popover-content";
           messageCaption.className = "wish-popover-message";
           dateCaption.className = "wish-popover-time";
+          closeButton.className = "wish-popover-close";
+          closeButton.type = "button";
+          closeButton.setAttribute("aria-label", "Stäng hälsning");
+          closeButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>';
+          closeButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            hideWishPopover();
+          });
           messageCaption.textContent = wish.message;
 
           if (wish.createdAt) {
@@ -1276,15 +1362,15 @@
           }
 
           content.append(messageCaption, dateCaption);
-          popover.replaceChildren(content);
+          popover.replaceChildren(content, closeButton);
           announcement.textContent = `${wish.message}. ${dateCaption.textContent}.`;
-          popover.style.left = `${bounds.left + bounds.width / 2}px`;
-          popover.style.top = `${bounds.top}px`;
+          activeWishStar = star;
           popover.hidden = false;
+          positionWishPopover();
           window.clearTimeout(showWish.timer);
           if (!isMine) {
             showWish.timer = window.setTimeout(() => {
-              popover.hidden = true;
+              hideWishPopover();
             }, 3200);
           }
         }
@@ -1343,7 +1429,7 @@
           mineFilter.setAttribute("aria-pressed", String(showOnlyMine));
           renderStars();
           scheduleProjection();
-          popover.hidden = true;
+          hideWishPopover();
           announcement.textContent = showOnlyMine
             ? `Visar dina ${wishes.filter((wish) => mineIds.has(wish.id)).length} stjärnor från den här webbläsaren.`
             : "Visar alla stjärnor.";
@@ -1433,6 +1519,8 @@
             star.style.zIndex = String(20 + Math.round((depth + 1) * 40));
             star.style.opacity = `${0.72 + normalizedDepth * 0.28}`;
           });
+
+          positionWishPopover();
 
           const isSettling =
             Math.abs(targetYaw - cameraYaw) > 0.001 ||
@@ -1595,7 +1683,7 @@
 
         document.addEventListener("click", (event) => {
           if (!(event.target instanceof Element) || !event.target.closest(".star, .wish-popover")) {
-            popover.hidden = true;
+            hideWishPopover();
           }
         });
 
@@ -1607,7 +1695,7 @@
             starLayouts.clear();
             renderStars();
             projectStars();
-            popover.hidden = true;
+            hideWishPopover();
           });
         }, { passive: true });
 
