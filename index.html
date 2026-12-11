@@ -9,6 +9,8 @@
     />
     <meta name="theme-color" content="#090c12" />
     <title>Astralaus</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-config.js"></script>
     <style>
       :root {
         color-scheme: dark;
@@ -400,6 +402,12 @@
       .send-button:hover {
         transform: translateX(1px);
         filter: drop-shadow(0 0 7px rgb(255 255 255 / 38%));
+      }
+
+      .send-button:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        filter: none;
       }
 
       .send-button:focus-visible,
@@ -884,7 +892,6 @@
 
     <script>
       (() => {
-        const storageKey = "stellar-wishes";
         const form = document.querySelector("#wish-form");
         const input = document.querySelector("#wish-message");
         const stars = document.querySelector("#stars");
@@ -1022,7 +1029,18 @@
           return new Date(Date.UTC(2026, 11, 11 - daysAgo, hour - 1, minute)).toISOString();
         }
 
-        let wishes = loadWishes();
+        let wishes = [];
+        let totalWishCount = 0;
+        let mineIds = new Set();
+        try {
+          mineIds = new Set(JSON.parse(sessionStorage.getItem("astralaus-mine-wishes") || "[]"));
+        } catch (error) {
+          console.warn("Kunde inte läsa stjärnor från den här webbläsarsessionen.", error);
+        }
+        const supabaseSettings = window.ASTRALAUS_SUPABASE || {};
+        const supabaseClient = supabaseSettings.url && supabaseSettings.anonKey && window.supabase
+          ? window.supabase.createClient(supabaseSettings.url, supabaseSettings.anonKey)
+          : null;
         let shootingStarTimer;
         let firstShootingStar = true;
         let sphereGuideTimer;
@@ -1129,40 +1147,47 @@
           }, delay);
         }
 
-        function loadWishes() {
-          try {
-            const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-            if (!Array.isArray(saved)) return [];
-            return saved
-              .map((wish) => {
-                if (typeof wish === "string" && wish.trim()) {
-                  return { message: wish.trim(), createdAt: null };
-                }
-                if (!wish || typeof wish !== "object" || typeof wish.message !== "string" || !wish.message.trim()) {
-                  return null;
-                }
-
-                const hasValidDate = typeof wish.createdAt === "string" && Number.isFinite(Date.parse(wish.createdAt));
-                return {
-                  message: wish.message.trim(),
-                  createdAt: hasValidDate ? wish.createdAt : null,
-                };
-              })
-              .filter(Boolean)
-              .slice(-300);
-          } catch (error) {
-            console.error("Kunde inte läsa sparade hälsningar.", error);
-            return [];
-          }
+        async function loadWishes() {
+          if (!supabaseClient) throw new Error("Supabase är inte konfigurerat.");
+          const { data, count: rowCount, error } = await supabaseClient
+            .from("wishes")
+            .select("id, message, created_at", { count: "exact" })
+            .order("created_at", { ascending: false })
+            .limit(300);
+          if (error) throw error;
+          wishes = (data || []).reverse().map((wish) => ({
+            id: wish.id,
+            message: wish.message,
+            createdAt: wish.created_at,
+          }));
+          totalWishCount = rowCount ?? wishes.length;
+          renderStars();
+          scheduleProjection();
         }
 
-        function saveWishes() {
+        async function connectToWishes() {
+          const sendButton = form.querySelector("button[type='submit']");
+          if (!supabaseClient) {
+            sendButton.disabled = true;
+            sphereGuideMessage.textContent = "Databasen behöver konfigureras innan hälsningar kan publiceras.";
+            hint.textContent = "Astralaus är inte anslutet till databasen ännu. Hälsningar kan inte publiceras just nu.";
+            hint.hidden = false;
+            return;
+          }
           try {
-            localStorage.setItem(storageKey, JSON.stringify(wishes));
-            return true;
+            await loadWishes();
+            sendButton.disabled = false;
+            supabaseClient.channel("public-wishes")
+              .on("postgres_changes", { event: "*", schema: "public", table: "wishes" }, () => {
+                loadWishes().catch((error) => console.error("Kunde inte uppdatera hälsningarna.", error));
+              })
+              .subscribe();
           } catch (error) {
-            console.error("Kunde inte spara hälsningen i webbläsaren.", error);
-            return false;
+            console.error("Kunde inte ansluta till hälsningsdatabasen.", error);
+            sendButton.disabled = true;
+            sphereGuideMessage.textContent = "Kunde inte ansluta till stjärnfältet.";
+            hint.textContent = "Hälsningarna kunde inte laddas. Försök igen senare.";
+            hint.hidden = false;
           }
         }
 
@@ -1222,7 +1247,7 @@
           const content = document.createElement("div");
           const messageCaption = document.createElement("span");
           const dateCaption = document.createElement("time");
-          const isUserCreated = wishes.includes(wish);
+          const isMine = Boolean(wish.id && mineIds.has(wish.id));
           content.className = "wish-popover-content";
           messageCaption.className = "wish-popover-message";
           dateCaption.className = "wish-popover-time";
@@ -1237,61 +1262,24 @@
 
           content.append(messageCaption, dateCaption);
           popover.replaceChildren(content);
-          if (isUserCreated) {
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.className = "wish-delete-button";
-            deleteButton.setAttribute("aria-label", "Ta bort din hälsning");
-            deleteButton.title = "Ta bort stjärnan";
-            deleteButton.innerHTML = `
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4.5 7h15M9 7V4.5h6V7m2 0-.8 12.5H7.8L7 7m3.5 3.5v5m3-5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>`;
-            deleteButton.addEventListener("click", () => deleteWish(wish));
-            popover.append(deleteButton);
-            announcement.textContent = `${wish.message}. ${dateCaption.textContent}. Knapp: Ta bort din hälsning.`;
-          } else {
-            announcement.textContent = `${wish.message}. ${dateCaption.textContent}.`;
-          }
+          announcement.textContent = `${wish.message}. ${dateCaption.textContent}.`;
           popover.style.left = `${bounds.left + bounds.width / 2}px`;
           popover.style.top = `${bounds.top}px`;
           popover.hidden = false;
           window.clearTimeout(showWish.timer);
-          if (!isUserCreated) {
+          if (!isMine) {
             showWish.timer = window.setTimeout(() => {
               popover.hidden = true;
             }, 3200);
           }
         }
 
-        function deleteWish(wish) {
-          const wishIndex = wishes.indexOf(wish);
-          if (wishIndex < 0) return;
-
-          const [removedWish] = wishes.splice(wishIndex, 1);
-          if (!saveWishes()) {
-            wishes.splice(wishIndex, 0, removedWish);
-            renderStars();
-            popover.hidden = true;
-            hint.textContent = "Stjärnan kunde inte tas bort. Försök igen.";
-            hint.hidden = false;
-            announcement.textContent = hint.textContent;
-            return;
-          }
-
-          renderStars();
-          popover.hidden = true;
-          hint.textContent = "Din stjärna har tagits bort.";
-          hint.hidden = false;
-          announcement.textContent = hint.textContent;
-        }
-
         function renderStars(newIndex = -1) {
           stars.replaceChildren();
           const allWishes = [...sampleWishes, ...wishes];
           const visibleEntries = allWishes
-            .map((wish, index) => ({ wish, index, isUserCreated: index >= sampleWishes.length }))
-            .filter((entry) => !showOnlyMine || entry.isUserCreated)
+            .map((wish, index) => ({ wish, index, isMine: index >= sampleWishes.length && mineIds.has(wish.id) }))
+            .filter((entry) => !showOnlyMine || entry.isMine)
             .slice(showOnlyMine ? -300 : -100);
           const starColors = [
             { color: "#fff", glow: "rgb(255 255 255 / 96%)" },
@@ -1299,40 +1287,40 @@
             { color: "#fff", glow: "rgb(255 255 255 / 96%)" },
           ];
 
-          visibleEntries.forEach(({ wish: message, index, isUserCreated }) => {
+          visibleEntries.forEach(({ wish: message, index, isMine }) => {
             const wish = typeof message === "string"
               ? { message, createdAt: sampleCreatedAtFor(index) }
               : message;
             const point = layoutFor(index);
             const star = document.createElement("button");
             const size = 12 + Math.round(point.depth * 12);
-            const tint = isUserCreated
+            const tint = isMine
               ? { color: "#fff0b8", glow: "rgb(255 224 142 / 100%)" }
               : starColors[point.colorIndex];
             star.type = "button";
             const classes = ["star"];
             classes.push(["star-shape-cross", "star-shape-five", "star-shape-six", "star-shape-diamond"][point.shapeIndex]);
-            if (isUserCreated) classes.push("is-user-created");
+            if (isMine) classes.push("is-user-created");
             if (newIndex >= 0 && index === sampleWishes.length + newIndex) classes.push("is-new");
             star.className = classes.join(" ");
             star.dataset.sphereIndex = String(index);
             star.style.setProperty("--star-size", `${size}px`);
             star.style.setProperty("--star-color", tint.color);
             star.style.setProperty("--star-glow", tint.glow);
-            star.style.setProperty("--star-halo", `${isUserCreated ? 20 : 10 + point.depth * 13}px`);
-            star.style.setProperty("--star-opacity", `${isUserCreated ? 1 : 0.72 + point.depth * 0.28}`);
+            star.style.setProperty("--star-halo", `${isMine ? 20 : 10 + point.depth * 13}px`);
+            star.style.setProperty("--star-opacity", `${isMine ? 1 : 0.72 + point.depth * 0.28}`);
             star.style.setProperty("--star-rotation", `${point.rotation}deg`);
             const accessibleDate = wish.createdAt
               ? createdAtFormatter.format(new Date(wish.createdAt))
               : "tidpunkt ej sparad";
-            const ownershipLabel = isUserCreated ? "Din stjärna. " : "";
+            const ownershipLabel = isMine ? "Din stjärna. " : "";
             star.setAttribute("aria-label", `${ownershipLabel}Visa hälsning: ${wish.message}, ${accessibleDate}`);
             wishForStar.set(star, wish);
             stars.append(star);
           });
 
-          count.textContent = `${allWishes.length} STJÄRNOR`;
-          mineCount.textContent = String(wishes.length);
+          count.textContent = `${sampleWishes.length + totalWishCount} STJÄRNOR`;
+          mineCount.textContent = String(wishes.filter((wish) => mineIds.has(wish.id)).length);
         }
 
         mineFilter.addEventListener("click", () => {
@@ -1342,7 +1330,7 @@
           scheduleProjection();
           popover.hidden = true;
           announcement.textContent = showOnlyMine
-            ? `Visar dina ${wishes.length} stjärnor.`
+            ? `Visar dina ${wishes.filter((wish) => mineIds.has(wish.id)).length} stjärnor från den här webbläsaren.`
             : "Visar alla stjärnor.";
         });
 
@@ -1525,7 +1513,7 @@
           showWish(selectedStar, wishForStar.get(selectedStar));
         });
 
-        form.addEventListener("submit", (event) => {
+        form.addEventListener("submit", async (event) => {
           event.preventDefault();
           const message = input.value.trim();
           if (!message) {
@@ -1533,23 +1521,43 @@
             return;
           }
 
-          wishes.push({ message, createdAt: new Date().toISOString() });
-          wishes = wishes.slice(-300);
-          const newPoint = layoutFor(sampleWishes.length + wishes.length - 1);
-          const distanceAhead = 12;
-          newPoint.x = -distanceAhead * Math.cos(targetPitch) * Math.sin(targetYaw);
-          newPoint.y = distanceAhead * Math.sin(targetPitch);
-          newPoint.z = cameraZ + distanceAhead * Math.cos(targetPitch) * Math.cos(targetYaw);
-          const wasSaved = saveWishes();
-          renderStars(wishes.length - 1);
-          scheduleProjection();
-          input.value = "";
-          input.style.height = "";
-          hint.hidden = true;
-          showSphereGuideMessage(wasSaved
-            ? "Din stjärna lyser nu i galaxen."
-            : "Hälsningen syns i galaxen men kunde inte sparas i webbläsaren.");
-          announcement.textContent = `Din hälsning har blivit en stjärna. ${count.textContent}.`;
+          const submitButton = form.querySelector("button[type='submit']");
+          submitButton.disabled = true;
+          try {
+            const { data, error } = await supabaseClient
+              .from("wishes")
+              .insert({ message })
+              .select("id, message, created_at")
+              .single();
+            if (error) throw error;
+            mineIds.add(data.id);
+            try {
+              sessionStorage.setItem("astralaus-mine-wishes", JSON.stringify([...mineIds]));
+            } catch (storageError) {
+              console.warn("Stjärnan publicerades, men kunde inte markeras som din i den här sessionen.", storageError);
+            }
+            wishes.push({ id: data.id, message: data.message, createdAt: data.created_at });
+            totalWishCount += 1;
+            wishes = wishes.slice(-300);
+            const newPoint = layoutFor(sampleWishes.length + wishes.length - 1);
+            const distanceAhead = 12;
+            newPoint.x = -distanceAhead * Math.cos(targetPitch) * Math.sin(targetYaw);
+            newPoint.y = distanceAhead * Math.sin(targetPitch);
+            newPoint.z = cameraZ + distanceAhead * Math.cos(targetPitch) * Math.cos(targetYaw);
+            renderStars(wishes.length - 1);
+            scheduleProjection();
+            input.value = "";
+            input.style.height = "";
+            hint.hidden = true;
+            showSphereGuideMessage("Din stjärna lyser nu i galaxen.");
+            announcement.textContent = `Din hälsning har publicerats. ${count.textContent}.`;
+          } catch (error) {
+            console.error("Kunde inte publicera hälsningen.", error);
+            showSphereGuideMessage("Hälsningen kunde inte publiceras. Försök igen.");
+            announcement.textContent = "Hälsningen kunde inte publiceras. Försök igen.";
+          } finally {
+            submitButton.disabled = false;
+          }
         });
 
         input.addEventListener("keydown", (event) => {
@@ -1595,6 +1603,7 @@
         renderStars();
         projectStars();
         scheduleShootingStar();
+        connectToWishes();
       })();
     </script>
   </body>

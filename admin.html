@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#000000" />
+    <title>Admin – Astralaus</title>
+    <style>
+      :root { color-scheme: dark; font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; color: #f1f0eb; background: #000; }
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; padding: 48px 20px; }
+      main { width: min(760px, 100%); margin: 0 auto; }
+      h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 42px); font-weight: 400; letter-spacing: -.04em; }
+      .intro, .status, .date { color: #9298a0; }
+      .intro { margin: 0 0 32px; }
+      form { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
+      input { min-width: 0; flex: 1 1 220px; padding: 13px 15px; border: 1px solid #30343a; border-radius: 8px; background: #0a0a0a; color: inherit; font: inherit; }
+      button { padding: 12px 16px; border: 1px solid #454a52; border-radius: 8px; background: #111; color: inherit; font: inherit; cursor: pointer; }
+      button:hover { border-color: #aaa; }
+      button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+      .danger { border-color: #593737; color: #ffc2c2; }
+      .status { min-height: 24px; margin: 0 0 14px; }
+      .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 12px; }
+      .toolbar h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+      #wish-list { display: grid; gap: 10px; }
+      .wish { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 17px; border: 1px solid #202226; border-radius: 8px; background: #080808; }
+      .wish-copy { min-width: 0; }
+      .message { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
+      .date { display: block; margin-top: 8px; font-size: 12px; }
+      .empty { padding: 28px 0; color: #9298a0; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+      [hidden] { display: none !important; }
+      @media (max-width: 480px) { body { padding: 32px 16px; } .wish { padding: 13px; } .toolbar { align-items: flex-start; } }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-config.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Astralaus</h1>
+      <p class="intro">Adminpanel · Granska och ta bort hälsningar</p>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <form id="login-form">
+        <label class="sr-only" for="email">E-postadress</label>
+        <input id="email" type="email" autocomplete="username" placeholder="E-postadress" required />
+        <label class="sr-only" for="password">Lösenord</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Lösenord" required />
+        <button type="submit">Logga in</button>
+      </form>
+
+      <section id="dashboard" hidden>
+        <div class="toolbar">
+          <h2>Publicerade hälsningar <span id="wish-count">0</span></h2>
+          <button id="refresh" type="button">Uppdatera</button>
+        </div>
+        <div id="wish-list" aria-live="polite"></div>
+        <button class="danger" id="logout" type="button" style="margin-top:24px">Logga ut</button>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const config = window.ASTRALAUS_SUPABASE || {};
+        const status = document.querySelector("#status");
+        const loginForm = document.querySelector("#login-form");
+        const dashboard = document.querySelector("#dashboard");
+        const list = document.querySelector("#wish-list");
+        const count = document.querySelector("#wish-count");
+        const formatter = new Intl.DateTimeFormat("sv-SE", { dateStyle: "medium", timeStyle: "short" });
+        let client;
+
+        function setStatus(message) { status.textContent = message; }
+
+        async function showDashboard(user) {
+          const { data: admin, error: adminError } = await client
+            .from("astralaus_admins")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle();
+          if (adminError || !admin) {
+            await client.auth.signOut();
+            dashboard.hidden = true;
+            loginForm.hidden = false;
+            setStatus("Det här kontot har inte administratörsbehörighet.");
+            return;
+          }
+          loginForm.hidden = true;
+          dashboard.hidden = false;
+          await loadWishes();
+        }
+
+        async function loadWishes() {
+          setStatus("Hämtar hälsningar …");
+          const { data, error } = await client.from("wishes")
+            .select("id, message, created_at")
+            .order("created_at", { ascending: false })
+            .limit(500);
+          if (error) {
+            setStatus("Hälsningarna kunde inte hämtas. Kontrollera anslutningen och försök igen.");
+            return;
+          }
+          count.textContent = String(data.length);
+          list.replaceChildren();
+          if (!data.length) {
+            const empty = document.createElement("p");
+            empty.className = "empty";
+            empty.textContent = "Det finns inga hälsningar ännu.";
+            list.append(empty);
+          }
+          data.forEach((wish) => {
+            const row = document.createElement("article");
+            const copy = document.createElement("div");
+            const message = document.createElement("p");
+            const date = document.createElement("time");
+            const remove = document.createElement("button");
+            row.className = "wish";
+            copy.className = "wish-copy";
+            message.className = "message";
+            message.textContent = wish.message;
+            date.className = "date";
+            date.dateTime = wish.created_at;
+            date.textContent = formatter.format(new Date(wish.created_at));
+            remove.className = "danger";
+            remove.type = "button";
+            remove.textContent = "Ta bort";
+            remove.setAttribute("aria-label", `Ta bort hälsningen: ${wish.message}`);
+            remove.addEventListener("click", async () => {
+              if (!window.confirm("Ta bort den här hälsningen permanent?")) return;
+              remove.disabled = true;
+              const { error: deleteError } = await client.from("wishes").delete().eq("id", wish.id);
+              if (deleteError) {
+                remove.disabled = false;
+                setStatus("Hälsningen kunde inte tas bort. Kontrollera behörigheten och försök igen.");
+                return;
+              }
+              row.remove();
+              count.textContent = String(Math.max(0, Number(count.textContent) - 1));
+              if (!list.querySelector(".wish")) {
+                const empty = document.createElement("p");
+                empty.className = "empty";
+                empty.textContent = "Det finns inga hälsningar ännu.";
+                list.append(empty);
+              }
+              setStatus("Hälsningen har tagits bort.");
+            });
+            copy.append(message, date);
+            row.append(copy, remove);
+            list.append(row);
+          });
+          setStatus(`Visar ${data.length} hälsningar.`);
+        }
+
+        if (!config.url || !config.anonKey || !window.supabase) {
+          loginForm.hidden = true;
+          setStatus("Adminpanelen är inte ansluten ännu. Lägg in Supabase-URL och anon key i supabase-config.js.");
+          return;
+        }
+
+        client = window.supabase.createClient(config.url, config.anonKey);
+        loginForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          setStatus("Loggar in …");
+          const { data, error } = await client.auth.signInWithPassword({
+            email: document.querySelector("#email").value.trim(),
+            password: document.querySelector("#password").value,
+          });
+          if (error) { setStatus("Inloggningen misslyckades. Kontrollera e-postadress och lösenord."); return; }
+          await showDashboard(data.user);
+        });
+        document.querySelector("#refresh").addEventListener("click", loadWishes);
+        document.querySelector("#logout").addEventListener("click", async () => {
+          await client.auth.signOut();
+          dashboard.hidden = true;
+          loginForm.hidden = false;
+          setStatus("Du har loggat ut.");
+        });
+        client.auth.getSession().then(({ data }) => {
+          if (data.session) showDashboard(data.session.user);
+        });
+      })();
+    </script>
+  </body>
+</html>
