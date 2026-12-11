@@ -1,0 +1,1601 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Skriv en hälsning. Skicka lite ljus ut i Stellar Wishes-galaxen."
+    />
+    <meta name="theme-color" content="#090c12" />
+    <title>Stellar Wishes</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --ink: #f1f0eb;
+        --muted: #777e88;
+        --serif: Iowan Old Style, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        overflow: hidden;
+        background: #000;
+        color: var(--ink);
+      }
+
+      .cosmic-depth,
+      .space-canvas,
+      .shooting-stars {
+        display: none;
+      }
+
+      .cosmic-depth {
+        position: fixed;
+        z-index: 0;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .cosmic-depth::before,
+      .cosmic-depth::after {
+        width: min(78vw, 980px);
+        height: min(48vw, 560px);
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(70px);
+        translate: var(--depth-parallax-x, 0px) var(--depth-parallax-y, 0px);
+        content: "";
+      }
+
+      .cosmic-depth::before {
+        top: 2%;
+        left: -28%;
+        background:
+          radial-gradient(ellipse at 65% 43%, rgb(99 78 146 / 9%), transparent 58%),
+          radial-gradient(ellipse at 55% 55%, rgb(52 105 121 / 3%), transparent 72%);
+      }
+
+      .cosmic-depth::after {
+        right: -34%;
+        bottom: -16%;
+        background:
+          radial-gradient(ellipse at 38% 45%, rgb(73 91 145 / 9%), transparent 62%),
+          radial-gradient(ellipse at 48% 52%, rgb(57 116 111 / 2.5%), transparent 73%);
+      }
+
+      .nebula {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(42px);
+        mix-blend-mode: screen;
+        pointer-events: none;
+        will-change: transform;
+        translate: var(--parallax-x, 0px) var(--parallax-y, 0px);
+      }
+
+      .nebula::before,
+      .nebula::after {
+        position: absolute;
+        border-radius: 50%;
+        content: "";
+        pointer-events: none;
+      }
+
+      .nebula::before {
+        inset: 4% 2%;
+        background: conic-gradient(
+          from 22deg at 50% 50%,
+          transparent 0deg,
+          rgb(180 151 232 / 8%) 44deg,
+          transparent 92deg,
+          rgb(123 207 203 / 4%) 152deg,
+          transparent 213deg,
+          rgb(170 160 235 / 7%) 284deg,
+          transparent 360deg
+        );
+        filter: blur(18px);
+        opacity: 0.72;
+        transform: rotate(-17deg) scale(0.94, 0.72);
+        -webkit-mask: radial-gradient(ellipse, transparent 24%, #000 43%, transparent 73%);
+        mask: radial-gradient(ellipse, transparent 24%, #000 43%, transparent 73%);
+      }
+
+      .nebula::after {
+        inset: 22% 16%;
+        filter: blur(15px);
+        opacity: 0.78;
+      }
+
+      .nebula-one {
+        width: min(64vw, 820px);
+        height: min(38vw, 460px);
+        top: 18%;
+        left: 18%;
+        background:
+          radial-gradient(ellipse at 32% 52%, rgb(127 83 180 / 12%), transparent 42%),
+          radial-gradient(ellipse at 58% 38%, rgb(101 153 197 / 9%), transparent 38%),
+          radial-gradient(ellipse at 70% 59%, rgb(93 164 161 / 4%), transparent 34%),
+          radial-gradient(ellipse, rgb(85 74 144 / 5%), transparent 72%);
+        animation: nebula-drift-one 72s ease-in-out infinite alternate;
+      }
+
+      .nebula-one::after {
+        background:
+          radial-gradient(ellipse at 34% 42%, rgb(199 167 237 / 10%), transparent 38%),
+          radial-gradient(ellipse at 68% 58%, rgb(129 199 206 / 4%), transparent 42%);
+      }
+
+      .nebula-two {
+        width: min(50vw, 650px);
+        height: min(34vw, 400px);
+        right: 19%;
+        bottom: 4%;
+        background:
+          radial-gradient(ellipse at 38% 58%, rgb(51 144 153 / 5%), transparent 42%),
+          radial-gradient(ellipse at 66% 40%, rgb(102 88 164 / 9%), transparent 38%),
+          radial-gradient(ellipse at 54% 68%, rgb(108 179 158 / 3%), transparent 44%),
+          radial-gradient(ellipse, rgb(54 86 133 / 5%), transparent 72%);
+        animation: nebula-drift-two 88s ease-in-out infinite alternate;
+      }
+
+      .nebula-two::after {
+        background:
+          radial-gradient(ellipse at 42% 60%, rgb(119 213 193 / 4.5%), transparent 40%),
+          radial-gradient(ellipse at 68% 38%, rgb(162 141 224 / 8%), transparent 44%);
+      }
+
+      .shooting-stars {
+        position: fixed;
+        z-index: 1;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .shooting-star {
+        width: 5px;
+        height: 5px;
+        position: absolute;
+        border-radius: 50%;
+        background: radial-gradient(circle, #fff 0 18%, #f4fbff 34%, var(--meteor-color, #b7d8cb) 58%, transparent 100%);
+        box-shadow:
+          0 0 2px 1px #fff,
+          0 0 7px 2px var(--meteor-color, rgb(183 216 203 / 70%)),
+          0 0 17px 4px var(--meteor-glow, rgb(121 184 197 / 25%));
+        opacity: 0;
+        transform-origin: center;
+        animation: shooting-star-flight var(--flight-duration, 1.5s) ease-out forwards;
+      }
+
+      .shooting-star::before,
+      .shooting-star::after {
+        position: absolute;
+        top: 50%;
+        right: 0;
+        content: "";
+        transform: translateY(-50%) rotate(var(--tail-angle, -20deg));
+        transform-origin: right center;
+      }
+
+      .shooting-star::before {
+        width: var(--tail-haze-length, 180px);
+        height: 12px;
+        border-radius: 50%;
+        background: linear-gradient(90deg, transparent, var(--meteor-glow, rgb(121 184 197 / 15%)) 62%, var(--meteor-color, rgb(183 216 203 / 42%)) 92%, #fff 100%);
+        opacity: 0.52;
+        filter: blur(6px);
+      }
+
+      .shooting-star::after {
+        width: var(--tail-length, 110px);
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--meteor-glow, rgb(121 184 197 / 18%)) 48%, var(--meteor-color, rgb(183 216 203 / 78%)) 84%, #fff 100%);
+        filter: drop-shadow(0 0 3px var(--meteor-color, rgb(183 216 203 / 60%)));
+      }
+
+      .space-canvas {
+        width: 100%;
+        height: 100%;
+        position: fixed;
+        z-index: 0;
+        inset: 0;
+        pointer-events: none;
+        transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) scale(1.035);
+        transform-origin: center;
+        will-change: transform;
+      }
+
+      .distant-galaxy {
+        width: var(--galaxy-width);
+        aspect-ratio: 2.55;
+        position: absolute;
+        border-radius: 50%;
+        background:
+          radial-gradient(ellipse at center, rgb(230 239 232 / 38%) 0 1%, transparent 2.7%),
+          radial-gradient(ellipse at center, transparent 18%, rgb(146 196 179 / 8%) 29%, transparent 53%),
+          radial-gradient(ellipse at center, rgb(113 139 179 / 6%), transparent 66%);
+        opacity: 0.28;
+        filter: blur(1.2px);
+        transform: rotate(var(--galaxy-angle));
+        translate: var(--parallax-x, 0px) var(--parallax-y, 0px);
+      }
+
+      .distant-galaxy::before {
+        position: absolute;
+        inset: 16% -2%;
+        border: 1px solid rgb(176 209 205 / 15%);
+        border-radius: 50%;
+        box-shadow: 0 0 18px rgb(124 173 171 / 9%), inset 0 0 15px rgb(124 173 171 / 7%);
+        content: "";
+      }
+
+      .distant-galaxy::after {
+        width: 3px;
+        height: 3px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        border-radius: 50%;
+        background: #dce8e4;
+        box-shadow: 0 0 12px 4px rgb(193 225 214 / 23%);
+        content: "";
+        transform: translate(-50%, -50%);
+      }
+
+      .galaxy-one {
+        --galaxy-width: clamp(125px, 17vw, 235px);
+        --galaxy-angle: -24deg;
+        top: 16%;
+        right: 15%;
+      }
+
+      .galaxy-two {
+        --galaxy-width: clamp(90px, 11vw, 150px);
+        --galaxy-angle: 19deg;
+        top: 31%;
+        left: 10%;
+        opacity: 0.18;
+        filter: blur(1.8px);
+      }
+
+      .galaxy-three {
+        --galaxy-width: clamp(100px, 13vw, 175px);
+        --galaxy-angle: -12deg;
+        right: 23%;
+        bottom: 19%;
+        opacity: 0.14;
+        filter: blur(2px);
+      }
+
+      button,
+      textarea {
+        font: inherit;
+      }
+
+      .brand-options {
+        position: fixed;
+        z-index: 2;
+        top: 34px;
+        left: 40px;
+        display: inline-flex;
+        align-items: center;
+        gap: 18px;
+        color: #929292;
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .brand-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+
+      .brand-option svg {
+        width: 26px;
+        height: 26px;
+        flex: 0 0 auto;
+        color: #d3d3d3;
+      }
+
+      .entry-dock {
+        width: min(620px, calc(100% - 40px));
+        position: fixed;
+        z-index: 2;
+        bottom: 52px;
+        left: 50%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transform: translateX(-50%);
+      }
+
+      .wish-form {
+        position: relative;
+        isolation: isolate;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        min-height: 74px;
+        padding: 8px 9px 8px 23px;
+        border: 1px solid rgb(255 255 255 / 16%);
+        border-radius: 36px;
+        background: #050505;
+        box-shadow: 0 12px 50px rgb(0 0 0 / 45%);
+        transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+        animation: none;
+      }
+
+      .wish-form::before {
+        display: none;
+      }
+
+      .wish-form::after {
+        display: none;
+      }
+
+      .wish-form:focus-within {
+        border-color: rgb(255 255 255 / 42%);
+        background: #080808;
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+      }
+
+      .wish-form:focus-within::before {
+        opacity: 1;
+        filter: drop-shadow(0 0 12px rgb(111 210 164 / 42%));
+      }
+
+      .wish-input {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        min-height: 48px;
+        max-height: 120px;
+        padding: 14px 12px 14px 0;
+        resize: none;
+        overflow-y: auto;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.4;
+      }
+
+      .wish-input::placeholder {
+        color: #747b85;
+      }
+
+      .send-button {
+        position: relative;
+        z-index: 1;
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #f1f0eb;
+        cursor: pointer;
+        transition: transform 160ms ease, filter 160ms ease;
+      }
+
+      .send-button:hover {
+        transform: translateX(1px);
+        filter: drop-shadow(0 0 7px rgb(255 255 255 / 38%));
+      }
+
+      .send-button:focus-visible,
+      .star:focus-visible {
+        outline: 2px solid #dce4e9;
+        outline-offset: 4px;
+      }
+
+      .send-button svg {
+        width: 19px;
+        height: 19px;
+        overflow: visible;
+      }
+
+      .hint {
+        max-width: calc(100vw - 40px);
+        position: fixed;
+        z-index: 4;
+        top: 50%;
+        left: 50%;
+        margin: 0;
+        padding: 18px 26px;
+        border: 1px solid rgb(167 216 198 / 22%);
+        border-radius: 14px;
+        background: rgb(16 24 34 / 88%);
+        color: #e8f2ed;
+        font-size: 16px;
+        line-height: 1.5;
+        text-align: center;
+        box-shadow: 0 12px 48px rgb(0 0 0 / 35%), 0 0 28px rgb(122 199 173 / 10%);
+        backdrop-filter: blur(14px);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .star-layer {
+        position: fixed;
+        z-index: 0;
+        inset: 0;
+        pointer-events: none;
+        perspective: 900px;
+        cursor: grab;
+        touch-action: none;
+      }
+
+      body.is-dragging,
+      body.is-dragging .star-layer {
+        cursor: grabbing;
+        user-select: none;
+      }
+
+      .star-layer::before {
+        width: min(110vw, 1400px);
+        height: min(100vh, 900px);
+        position: absolute;
+        top: 44%;
+        left: 50%;
+        border-radius: 50%;
+        display: none;
+        content: "";
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .star {
+        width: var(--star-hit-size, 48px);
+        height: var(--star-hit-size, 48px);
+        position: absolute;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        pointer-events: auto;
+        filter: blur(var(--depth-blur, 0));
+        transform: scale(var(--depth-scale, 1));
+        transform-origin: center;
+      }
+
+      .star::before {
+        width: var(--star-size);
+        height: var(--star-size);
+        position: relative;
+        grid-area: 1 / 1;
+        background: var(--star-color, #fff);
+        clip-path: polygon(50% 0%, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0% 50%, 40% 38%);
+        opacity: var(--star-opacity, 1);
+        rotate: var(--star-rotation, 0deg);
+        translate: 0 0;
+        filter:
+          drop-shadow(0 0 7px var(--star-glow, rgb(180 220 255 / 90%)))
+          drop-shadow(0 0 15px var(--star-glow, rgb(180 220 255 / 90%)))
+          drop-shadow(0 0 var(--star-halo, 10px) var(--star-glow, rgb(180 220 255 / 90%)))
+          drop-shadow(0 0 32px var(--star-glow, rgb(180 220 255 / 78%)));
+        content: "";
+        transition: filter 160ms ease;
+      }
+
+      .star-shape-five::before {
+        clip-path: polygon(50% 0%, 61% 35%, 98% 36%, 69% 58%, 79% 96%, 50% 74%, 21% 96%, 31% 58%, 2% 36%, 39% 35%);
+      }
+
+      .star-shape-six::before {
+        clip-path: polygon(50% 0%, 59% 35%, 85% 15%, 69% 41%, 100% 50%, 69% 59%, 85% 85%, 59% 65%, 50% 100%, 41% 65%, 15% 85%, 31% 59%, 0% 50%, 31% 41%, 15% 15%, 41% 35%);
+      }
+
+      .star-shape-diamond::before {
+        clip-path: polygon(50% 0%, 57% 42%, 83% 17%, 61% 46%, 100% 50%, 61% 54%, 83% 83%, 57% 58%, 50% 100%, 43% 58%, 17% 83%, 39% 54%, 0% 50%, 39% 46%, 17% 17%, 43% 42%);
+      }
+
+      .star::after {
+        display: none;
+      }
+
+      .star:hover::before {
+        filter:
+          drop-shadow(0 0 8px var(--star-glow, rgb(180 220 255 / 90%)))
+          drop-shadow(0 0 16px var(--star-glow, rgb(180 220 255 / 90%)))
+          drop-shadow(0 0 24px var(--star-glow, rgb(180 220 255 / 90%)))
+          drop-shadow(0 0 32px var(--star-glow, rgb(180 220 255 / 72%)));
+      }
+
+      .star.is-new::before {
+        animation: appear 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .wish-popover {
+        max-width: min(260px, calc(100vw - 32px));
+        position: fixed;
+        z-index: 3;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 13px;
+        border: 1px solid rgb(226 237 240 / 14%);
+        border-radius: 6px;
+        background: #101010;
+        color: #eef0ed;
+        font-size: 13px;
+        line-height: 1.45;
+        box-shadow: 0 8px 28px rgb(0 0 0 / 30%);
+        transform: translate(-50%, calc(-100% - 14px));
+      }
+
+      .wish-popover[hidden] {
+        display: none;
+      }
+
+      .wish-popover-content {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .wish-popover-message {
+        display: block;
+        font-family: var(--serif);
+      }
+
+      .wish-popover-time {
+        display: block;
+        margin-top: 5px;
+        color: #9ba8b5;
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+        font-size: 9px;
+        font-style: normal;
+        letter-spacing: 0.025em;
+      }
+
+      .wish-delete-button {
+        width: 25px;
+        height: 25px;
+        flex: 0 0 25px;
+        display: grid;
+        place-items: center;
+        margin: -3px -5px 0 0;
+        padding: 0;
+        border: 1px solid rgb(226 237 240 / 12%);
+        border-radius: 50%;
+        background: transparent;
+        color: #aeb8c2;
+        cursor: pointer;
+        transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+      }
+
+      .wish-delete-button:hover {
+        border-color: rgb(255 164 164 / 32%);
+        background: rgb(255 164 164 / 9%);
+        color: #ffd1d1;
+      }
+
+      .wish-delete-button:focus-visible {
+        outline: 2px solid #dce4e9;
+        outline-offset: 3px;
+      }
+
+      .wish-delete-button svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .sphere-guide {
+        position: fixed;
+        z-index: 2;
+        left: 50%;
+        bottom: 150px;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: #b7b7b7;
+        font-size: 10px;
+        letter-spacing: 0.025em;
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+
+      .sphere-guide svg {
+        width: 14px;
+        height: 14px;
+        opacity: 0.8;
+      }
+
+      .star-count {
+        position: fixed;
+        top: 34px;
+        right: 40px;
+        display: grid;
+        gap: 7px;
+        margin: 0;
+        color: #fff;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-align: right;
+        text-transform: uppercase;
+      }
+
+      .star-count > p {
+        margin: 0;
+      }
+
+      .star-legend {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        padding: 2px 0;
+        border: 0;
+        background: transparent;
+        color: #fff;
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        transition: color 160ms ease;
+      }
+
+      .star-legend:hover,
+      .star-legend[aria-pressed="true"] {
+        color: #fff;
+      }
+
+      .star-legend:focus-visible {
+        outline: 1px solid #fff;
+        outline-offset: 4px;
+        border-radius: 2px;
+      }
+
+      .star-legend-mark {
+        width: 7px;
+        height: 7px;
+        background: #fff0b8;
+        box-shadow: 0 0 7px rgb(255 224 142 / 75%);
+        clip-path: polygon(50% 0%, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0% 50%, 40% 38%);
+      }
+
+      .sr-only {
+        width: 1px;
+        height: 1px;
+        position: absolute;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
+      @keyframes appear {
+        from {
+          opacity: 0;
+          transform: scale(0.15);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes border-shimmer {
+        0%,
+        100% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+      }
+
+      @keyframes wish-form-glow {
+        0%,
+        100% {
+          box-shadow:
+            0 12px 50px rgb(0 0 0 / 15%),
+            0 0 16px rgb(122 199 173 / 7%),
+            0 0 28px rgb(123 160 204 / 3%),
+            inset 0 0 18px rgb(163 203 193 / 2%);
+        }
+        50% {
+          box-shadow:
+            0 12px 50px rgb(0 0 0 / 15%),
+            0 0 26px rgb(126 215 179 / 17%),
+            0 0 46px rgb(123 160 204 / 9%),
+            inset 0 0 24px rgb(163 203 193 / 5%);
+        }
+      }
+
+      @keyframes wish-form-aura {
+        0%,
+        100% {
+          opacity: 0.34;
+          transform: scaleX(0.94);
+        }
+        50% {
+          opacity: 0.68;
+          transform: scaleX(1.04);
+        }
+      }
+
+      @keyframes nebula-drift-one {
+        from {
+          transform: translate3d(-4%, -2%, 0) scale(0.98);
+        }
+        to {
+          transform: translate3d(5%, 4%, 0) scale(1.06);
+        }
+      }
+
+      @keyframes nebula-drift-two {
+        from {
+          transform: translate3d(4%, 3%, 0) scale(1.04);
+        }
+        to {
+          transform: translate3d(-5%, -4%, 0) scale(0.97);
+        }
+      }
+
+      @keyframes shooting-star-flight {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 0, 0) scale(0.55);
+        }
+        10% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1.35);
+        }
+        25% {
+          opacity: 0.92;
+          transform: translate3d(var(--mid-travel-x), var(--mid-travel-y), 0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--travel-x), var(--travel-y), 0) scale(0.45);
+        }
+      }
+
+      @media (max-width: 540px) {
+        .brand-options {
+          top: 59px;
+          left: 50%;
+          gap: 14px;
+          font-size: 9px;
+          transform: translateX(-50%);
+        }
+
+        .entry-dock {
+          width: calc(100% - 36px);
+          bottom: 48px;
+        }
+
+        .wish-form {
+          min-height: 66px;
+          padding-left: 17px;
+        }
+
+        .wish-input {
+          font-size: 14px;
+        }
+
+        .send-button {
+          width: 44px;
+          height: 44px;
+          flex-basis: 44px;
+        }
+
+        .star-count {
+          top: 25px;
+          right: 22px;
+          font-size: 9px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand-options" aria-label="Astralaus">
+      <span class="brand-option">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M7 4.5c.35 2.6 1.15 3.35 3.8 3.7-2.65.35-3.45 1.1-3.8 3.7-.35-2.6-1.15-3.35-3.8-3.7C5.85 7.85 6.65 7.1 7 4.5Zm10 0c.35 2.6 1.15 3.35 3.8 3.7-2.65.35-3.45 1.1-3.8 3.7-.35-2.6-1.15-3.35-3.8-3.7 2.65-.35 3.45-1.1 3.8-3.7Z" fill="currentColor" />
+          <path d="M4.5 15.5c1.6 3.4 4.1 5.1 7.5 5.1s5.9-1.7 7.5-5.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+        </svg>
+        <span>Astralaus</span>
+      </span>
+    </div>
+
+    <div class="cosmic-depth" aria-hidden="true">
+      <span class="nebula nebula-one"></span>
+      <span class="nebula nebula-two"></span>
+      <span class="distant-galaxy galaxy-one"></span>
+      <span class="distant-galaxy galaxy-two"></span>
+      <span class="distant-galaxy galaxy-three"></span>
+    </div>
+
+    <canvas class="space-canvas" id="space-background" aria-hidden="true"></canvas>
+    <div class="star-layer" id="stars" aria-label="Hälsningar i galaxen"></div>
+    <div class="shooting-stars" id="shooting-stars" aria-hidden="true"></div>
+
+    <p class="hint" id="hint" aria-live="polite" hidden></p>
+    <div class="entry-dock">
+      <form class="wish-form" id="wish-form">
+        <label class="sr-only" for="wish-message">Skriv din hälsning</label>
+        <textarea
+          class="wish-input"
+          id="wish-message"
+          name="message"
+          rows="1"
+          maxlength="140"
+          placeholder="Din hälsning blir en stjärna"
+          required
+        ></textarea>
+        <button class="send-button" type="submit" aria-label="Skicka hälsning">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="star-count">
+      <p id="star-count" aria-live="polite">0 STJÄRNOR</p>
+      <button class="star-legend" id="mine-filter" type="button" aria-pressed="false" aria-label="Visa endast dina stjärnor">
+        <span class="star-legend-mark" aria-hidden="true"></span>
+        <span id="mine-count">0</span> DINA STJÄRNOR
+      </button>
+    </div>
+    <div class="sphere-guide" role="status" aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 4v16M4 12h16M9 7l3-3 3 3M9 17l3 3 3-3M7 9l-3 3 3 3M17 9l3 3-3 3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span id="sphere-guide-message">Dra runt för att titta runt</span>
+    </div>
+    <div class="wish-popover" id="wish-popover" role="group" aria-label="Hälsningsdetaljer" hidden></div>
+    <div class="sr-only" id="announcement" role="status" aria-live="polite"></div>
+
+    <script>
+      (() => {
+        const storageKey = "stellar-wishes";
+        const form = document.querySelector("#wish-form");
+        const input = document.querySelector("#wish-message");
+        const stars = document.querySelector("#stars");
+        const count = document.querySelector("#star-count");
+        const mineFilter = document.querySelector("#mine-filter");
+        const mineCount = document.querySelector("#mine-count");
+        const hint = document.querySelector("#hint");
+        const popover = document.querySelector("#wish-popover");
+        const announcement = document.querySelector("#announcement");
+        const backgroundCanvas = document.querySelector("#space-background");
+        const backgroundContext = backgroundCanvas.getContext("2d");
+        const cosmicDepth = document.querySelector(".cosmic-depth");
+        const nebulae = document.querySelectorAll(".nebula");
+        const distantGalaxies = document.querySelectorAll(".distant-galaxy");
+        const shootingStars = document.querySelector("#shooting-stars");
+        const sphereGuideMessage = document.querySelector("#sphere-guide-message");
+        const defaultSphereGuideMessage = sphereGuideMessage.textContent;
+        const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const createdAtFormatter = new Intl.DateTimeFormat("sv-SE", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        });
+        const sampleWishes = [
+          "Du är viktigare än du tror.",
+          "En liten paus kan förändra hela dagen.",
+          "Du behöver inte ha allt löst just nu.",
+          "Hoppas något får dig att le idag.",
+          "Ta den tid du behöver — du är på väg.",
+          "Världen blir varmare av att du finns.",
+          "Du förtjänar samma omtanke som du ger andra.",
+          "En sak i taget räcker gott.",
+          "Även små framsteg är framsteg.",
+          "Du har klarat svåra dagar förut.",
+          "Hoppas du får en stund bara för dig.",
+          "Ditt bästa behöver inte se likadant ut varje dag.",
+          "Det är okej att börja om.",
+          "Du gör skillnad, även när du inte märker det.",
+          "Någon är glad att du finns.",
+          "Ge dig själv lite extra tålamod idag.",
+          "Du behöver inte skynda för att vara på rätt väg.",
+          "Det finns något fint kvar att upptäcka.",
+          "Hoppas dagen bjuder på en oväntad glädje.",
+          "Du är mer än det du presterar.",
+          "Vila är också ett steg framåt.",
+          "Du får ta plats precis som du är.",
+          "Hoppas det känns lite lättare snart.",
+          "Du behöver inte bära allt ensam.",
+          "En ny dag rymmer nya möjligheter.",
+          "Ditt lugn är värt att skydda.",
+          "Du förtjänar att bli lyssnad på.",
+          "Det du gör räcker.",
+          "Du är modigare än du tror.",
+          "Låt något litet få vara nog idag.",
+          "Hoppas du känner dig uppskattad.",
+          "Du får säga nej och ändå vara snäll.",
+          "Ditt sätt att se världen behövs.",
+          "Hoppas du hittar ro i något enkelt.",
+          "Du kan ta nästa steg när du är redo.",
+          "Det finns ingen enda rätt takt.",
+          "Du är värd en mjukare inre röst.",
+          "Hoppas någon påminner dig om hur fin du är.",
+          "Ditt skratt gör världen ljusare.",
+          "Du behöver inte vara perfekt för att vara älskad.",
+          "Det är okej att känna allt du känner.",
+          "Hoppas du får andas ut en stund.",
+          "Du har mer kraft inom dig än du anar.",
+          "Små stunder kan bli stora minnen.",
+          "Du får vara stolt över hur långt du kommit.",
+          "Hoppas dagen blir snällare än du väntat.",
+          "Du är aldrig för sen att börja på nytt.",
+          "Det finns plats för dig här.",
+          "Din närvaro betyder något.",
+          "Du kan vila utan att förtjäna det först.",
+          "Hoppas du möter värme där du minst anar det.",
+          "Du är inte ensam om att ta en dag i taget.",
+          "Det är fint att vara just du.",
+          "Du gör så gott du kan, och det räcker.",
+          "Låt morgondagen vänta en stund.",
+          "Du har rätt att ändra dig.",
+          "Hoppas du får goda nyheter snart.",
+          "Du får växa i din egen takt.",
+          "En vänlig tanke kan vara början på något stort.",
+          "Det finns styrka i att be om hjälp.",
+          "Du förtjänar glädje utan anledning.",
+          "Hoppas du hittar något att se fram emot.",
+          "Du får ta en sak i taget.",
+          "Din historia är fortfarande i rörelse.",
+          "Det du känner är värt att ta på allvar.",
+          "Hoppas du får känna dig hemma, var du än är.",
+          "Du behöver inte vara stark hela tiden.",
+          "Det är modigt att fortsätta.",
+          "Något fint kan börja med ett litet steg.",
+          "Du är värd att möta dig själv med vänlighet.",
+          "Hoppas kvällen ger dig lugn.",
+          "Du kan börja precis där du är.",
+          "Världen behöver fler som du.",
+          "Du får fira även de små segrarna.",
+          "En svår stund är inte hela din berättelse.",
+          "Hoppas du känner lite hopp idag.",
+          "Du är redan tillräcklig.",
+          "Låt någon annan bära lite tillsammans med dig.",
+          "Du har lov att ta plats i ditt eget liv.",
+          "Snart kan det kännas lättare.",
+          "Hoppas du får skratta från hjärtat.",
+          "Du förtjänar trygghet och vila.",
+          "Tack för att du är du.",
+          "Din omtanke lämnar spår.",
+          "Du får drömma stort och börja smått.",
+          "Hoppas du hittar ljus i det lilla.",
+          "Ditt värde förändras inte med din dagsform.",
+          "Du får ha en långsam dag.",
+          "Allt behöver inte bestämmas idag.",
+          "En snäll tanke till dig själv kan räcka långt.",
+          "Hoppas du känner dig sedd.",
+          "Du har redan tagit dig igenom så mycket.",
+          "Det finns nya möjligheter framför dig.",
+          "Du får be om den paus du behöver.",
+          "Någonstans finns en plats där du passar in.",
+          "Hoppas du får en anledning att le.",
+          "Du är värd vänskap som känns trygg.",
+          "Allt fint du ger andra får också finnas för dig.",
+          "Fortsätt i din egen takt — den är din.",
+          "Du gör världen lite bättre bara genom att finnas.",
+        ];
+
+        function sampleCreatedAtFor(index) {
+          let seed = Math.imul(index + 1, 0x9e3779b1) >>> 0;
+          const random = () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return seed / 4294967296;
+          };
+          const daysAgo = Math.floor(random() * 46);
+          const hour = 8 + Math.floor(random() * 16);
+          const minute = Math.floor(random() * 12) * 5;
+          return new Date(Date.UTC(2026, 11, 11 - daysAgo, hour - 1, minute)).toISOString();
+        }
+
+        let wishes = loadWishes();
+        let shootingStarTimer;
+        let firstShootingStar = true;
+        let sphereGuideTimer;
+
+        function showSphereGuideMessage(message) {
+          window.clearTimeout(sphereGuideTimer);
+          sphereGuideMessage.textContent = message;
+          sphereGuideTimer = window.setTimeout(() => {
+            sphereGuideMessage.textContent = defaultSphereGuideMessage;
+          }, 5000);
+        }
+
+        function renderStarfield() {
+          if (!backgroundContext) {
+            console.error("Canvas 2D stöds inte; stjärnhimlen kunde inte ritas.");
+            return;
+          }
+
+          const width = window.innerWidth;
+          const height = window.innerHeight;
+          const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+          backgroundCanvas.width = Math.round(width * pixelRatio);
+          backgroundCanvas.height = Math.round(height * pixelRatio);
+          backgroundContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+          backgroundContext.clearRect(0, 0, width, height);
+
+          let seed = 872341;
+          const random = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+          };
+          const starColors = ["#d9e3f2", "#b8cce5", "#e7e2e8", "#c5e0dc"];
+          const starCount = Math.min(240, Math.max(80, Math.round((width * height) / 9000)));
+
+          for (let index = 0; index < starCount; index += 1) {
+            const x = random() * width;
+            const bandY = (0.25 + (x / width) * 0.4) * height;
+            const y = random() < 0.68
+              ? Math.max(0, Math.min(height, bandY + (random() - 0.5) * height * 0.34))
+              : random() * height;
+            const radius = random() < 0.92 ? 0.25 + random() * 0.5 : 0.7 + random() * 1;
+            const alpha = 0.08 + random() * 0.3;
+            const color = starColors[Math.floor(random() * starColors.length)];
+
+            backgroundContext.beginPath();
+            backgroundContext.arc(x, y, radius, 0, Math.PI * 2);
+            backgroundContext.fillStyle = color;
+            backgroundContext.globalAlpha = alpha;
+            backgroundContext.shadowBlur = radius > 1.4 ? 8 : 0;
+            backgroundContext.shadowColor = color;
+            backgroundContext.fill();
+
+            if (radius > 1.5) {
+              backgroundContext.beginPath();
+              backgroundContext.moveTo(x - 3.5, y);
+              backgroundContext.lineTo(x + 3.5, y);
+              backgroundContext.moveTo(x, y - 3.5);
+              backgroundContext.lineTo(x, y + 3.5);
+              backgroundContext.strokeStyle = color;
+              backgroundContext.globalAlpha = alpha * 0.35;
+              backgroundContext.lineWidth = 0.45;
+              backgroundContext.stroke();
+            }
+          }
+
+          backgroundContext.globalAlpha = 1;
+          backgroundContext.shadowBlur = 0;
+        }
+
+        function createShootingStar() {
+          if (motionPreference.matches) return;
+
+          const star = document.createElement("span");
+          const travelX = window.innerWidth * (0.14 + Math.random() * 0.13);
+          const travelY = window.innerHeight * (0.045 + Math.random() * 0.06);
+          star.className = "shooting-star";
+          star.style.left = `${Math.random() * window.innerWidth * 0.72}px`;
+          star.style.top = `${Math.random() * window.innerHeight * 0.34}px`;
+          star.style.setProperty("--travel-x", `${travelX}px`);
+          star.style.setProperty("--travel-y", `${travelY}px`);
+          star.style.setProperty("--mid-travel-x", `${travelX * 0.22}px`);
+          star.style.setProperty("--mid-travel-y", `${travelY * 0.22}px`);
+          star.style.setProperty("--tail-angle", `${Math.atan2(travelY, travelX) * (180 / Math.PI)}deg`);
+          star.style.setProperty("--tail-length", `${72 + Math.random() * 82}px`);
+          star.style.setProperty("--tail-haze-length", `${120 + Math.random() * 110}px`);
+          const meteorHue = Math.random();
+          star.style.setProperty("--meteor-color", meteorHue < 0.5 ? "rgb(198 225 255 / 92%)" : "rgb(183 238 218 / 92%)");
+          star.style.setProperty("--meteor-glow", meteorHue < 0.5 ? "rgb(110 163 226 / 32%)" : "rgb(91 194 168 / 30%)");
+          star.style.setProperty("--flight-duration", `${1.45 + Math.random() * 0.75}s`);
+          star.addEventListener("animationend", () => star.remove(), { once: true });
+          shootingStars.append(star);
+        }
+
+        function scheduleShootingStar() {
+          if (motionPreference.matches) return;
+
+          const delay = firstShootingStar
+            ? 4000 + Math.random() * 7000
+            : 16000 + Math.random() * 24000;
+          firstShootingStar = false;
+          shootingStarTimer = window.setTimeout(() => {
+            createShootingStar();
+            scheduleShootingStar();
+          }, delay);
+        }
+
+        function loadWishes() {
+          try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+            if (!Array.isArray(saved)) return [];
+            return saved
+              .map((wish) => {
+                if (typeof wish === "string" && wish.trim()) {
+                  return { message: wish.trim(), createdAt: null };
+                }
+                if (!wish || typeof wish !== "object" || typeof wish.message !== "string" || !wish.message.trim()) {
+                  return null;
+                }
+
+                const hasValidDate = typeof wish.createdAt === "string" && Number.isFinite(Date.parse(wish.createdAt));
+                return {
+                  message: wish.message.trim(),
+                  createdAt: hasValidDate ? wish.createdAt : null,
+                };
+              })
+              .filter(Boolean)
+              .slice(-300);
+          } catch (error) {
+            console.error("Kunde inte läsa sparade hälsningar.", error);
+            return [];
+          }
+        }
+
+        function saveWishes() {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(wishes));
+            return true;
+          } catch (error) {
+            console.error("Kunde inte spara hälsningen i webbläsaren.", error);
+            return false;
+          }
+        }
+
+        const starLayouts = new Map();
+        const wishForStar = new WeakMap();
+        let cameraYaw = 0;
+        let cameraPitch = 0;
+        let targetYaw = 0;
+        let targetPitch = 0;
+        const cameraZ = 0;
+        let isDragging = false;
+        let dragStart = null;
+        let yawVelocity = 0;
+        let pitchVelocity = 0;
+        let projectionFrame = null;
+        let idleProjectionTimer = null;
+        let lastProjectionTime = 0;
+        let showOnlyMine = false;
+
+        function scheduleProjection() {
+          if (idleProjectionTimer !== null) {
+            window.clearTimeout(idleProjectionTimer);
+            idleProjectionTimer = null;
+          }
+          if (projectionFrame !== null) return;
+          projectionFrame = window.requestAnimationFrame(() => {
+            projectionFrame = null;
+            projectStars();
+          });
+        }
+
+        function layoutFor(index) {
+          if (!starLayouts.has(index)) {
+            const total = 100;
+            const unitY = 1 - (2 * (index % total + 0.5)) / total;
+            const ringRadius = Math.sqrt(Math.max(0, 1 - unitY * unitY));
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            const angle = goldenAngle * index + 0.37;
+            const distance = 22 + Math.random() * 34;
+            starLayouts.set(index, {
+              // Distribute wishes around the camera so every viewing direction
+              // contains stars instead of placing them in a forward corridor.
+              x: Math.cos(angle) * ringRadius * distance,
+              y: unitY * distance,
+              z: Math.sin(angle) * ringRadius * distance,
+              depth: Math.random(),
+              shapeIndex: Math.floor(Math.random() * 4),
+              rotation: Math.random() * 90,
+              colorIndex: Math.floor(Math.random() * 3),
+            });
+          }
+          return starLayouts.get(index);
+        }
+
+        function showWish(star, wish) {
+          const bounds = star.getBoundingClientRect();
+          const content = document.createElement("div");
+          const messageCaption = document.createElement("span");
+          const dateCaption = document.createElement("time");
+          const isUserCreated = wishes.includes(wish);
+          content.className = "wish-popover-content";
+          messageCaption.className = "wish-popover-message";
+          dateCaption.className = "wish-popover-time";
+          messageCaption.textContent = wish.message;
+
+          if (wish.createdAt) {
+            dateCaption.dateTime = wish.createdAt;
+            dateCaption.textContent = createdAtFormatter.format(new Date(wish.createdAt));
+          } else {
+            dateCaption.textContent = "Tidpunkt ej sparad";
+          }
+
+          content.append(messageCaption, dateCaption);
+          popover.replaceChildren(content);
+          if (isUserCreated) {
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "wish-delete-button";
+            deleteButton.setAttribute("aria-label", "Ta bort din hälsning");
+            deleteButton.title = "Ta bort stjärnan";
+            deleteButton.innerHTML = `
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 7h15M9 7V4.5h6V7m2 0-.8 12.5H7.8L7 7m3.5 3.5v5m3-5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>`;
+            deleteButton.addEventListener("click", () => deleteWish(wish));
+            popover.append(deleteButton);
+            announcement.textContent = `${wish.message}. ${dateCaption.textContent}. Knapp: Ta bort din hälsning.`;
+          } else {
+            announcement.textContent = `${wish.message}. ${dateCaption.textContent}.`;
+          }
+          popover.style.left = `${bounds.left + bounds.width / 2}px`;
+          popover.style.top = `${bounds.top}px`;
+          popover.hidden = false;
+          window.clearTimeout(showWish.timer);
+          if (!isUserCreated) {
+            showWish.timer = window.setTimeout(() => {
+              popover.hidden = true;
+            }, 3200);
+          }
+        }
+
+        function deleteWish(wish) {
+          const wishIndex = wishes.indexOf(wish);
+          if (wishIndex < 0) return;
+
+          const [removedWish] = wishes.splice(wishIndex, 1);
+          if (!saveWishes()) {
+            wishes.splice(wishIndex, 0, removedWish);
+            renderStars();
+            popover.hidden = true;
+            hint.textContent = "Stjärnan kunde inte tas bort. Försök igen.";
+            hint.hidden = false;
+            announcement.textContent = hint.textContent;
+            return;
+          }
+
+          renderStars();
+          popover.hidden = true;
+          hint.textContent = "Din stjärna har tagits bort.";
+          hint.hidden = false;
+          announcement.textContent = hint.textContent;
+        }
+
+        function renderStars(newIndex = -1) {
+          stars.replaceChildren();
+          const allWishes = [...sampleWishes, ...wishes];
+          const visibleEntries = allWishes
+            .map((wish, index) => ({ wish, index, isUserCreated: index >= sampleWishes.length }))
+            .filter((entry) => !showOnlyMine || entry.isUserCreated)
+            .slice(showOnlyMine ? -300 : -100);
+          const starColors = [
+            { color: "#fff", glow: "rgb(255 255 255 / 96%)" },
+            { color: "#fff", glow: "rgb(255 255 255 / 96%)" },
+            { color: "#fff", glow: "rgb(255 255 255 / 96%)" },
+          ];
+
+          visibleEntries.forEach(({ wish: message, index, isUserCreated }) => {
+            const wish = typeof message === "string"
+              ? { message, createdAt: sampleCreatedAtFor(index) }
+              : message;
+            const point = layoutFor(index);
+            const star = document.createElement("button");
+            const size = 12 + Math.round(point.depth * 12);
+            const tint = isUserCreated
+              ? { color: "#fff0b8", glow: "rgb(255 224 142 / 100%)" }
+              : starColors[point.colorIndex];
+            star.type = "button";
+            const classes = ["star"];
+            classes.push(["star-shape-cross", "star-shape-five", "star-shape-six", "star-shape-diamond"][point.shapeIndex]);
+            if (isUserCreated) classes.push("is-user-created");
+            if (newIndex >= 0 && index === sampleWishes.length + newIndex) classes.push("is-new");
+            star.className = classes.join(" ");
+            star.dataset.sphereIndex = String(index);
+            star.style.setProperty("--star-size", `${size}px`);
+            star.style.setProperty("--star-color", tint.color);
+            star.style.setProperty("--star-glow", tint.glow);
+            star.style.setProperty("--star-halo", `${isUserCreated ? 20 : 10 + point.depth * 13}px`);
+            star.style.setProperty("--star-opacity", `${isUserCreated ? 1 : 0.72 + point.depth * 0.28}`);
+            star.style.setProperty("--star-rotation", `${point.rotation}deg`);
+            const accessibleDate = wish.createdAt
+              ? createdAtFormatter.format(new Date(wish.createdAt))
+              : "tidpunkt ej sparad";
+            const ownershipLabel = isUserCreated ? "Din stjärna. " : "";
+            star.setAttribute("aria-label", `${ownershipLabel}Visa hälsning: ${wish.message}, ${accessibleDate}`);
+            wishForStar.set(star, wish);
+            stars.append(star);
+          });
+
+          count.textContent = `${allWishes.length} STJÄRNOR`;
+          mineCount.textContent = String(wishes.length);
+        }
+
+        mineFilter.addEventListener("click", () => {
+          showOnlyMine = !showOnlyMine;
+          mineFilter.setAttribute("aria-pressed", String(showOnlyMine));
+          renderStars();
+          scheduleProjection();
+          popover.hidden = true;
+          announcement.textContent = showOnlyMine
+            ? `Visar dina ${wishes.length} stjärnor.`
+            : "Visar alla stjärnor.";
+        });
+
+        function projectStars() {
+          const now = performance.now();
+          const elapsed = lastProjectionTime ? Math.min(now - lastProjectionTime, 50) : 16;
+          lastProjectionTime = now;
+          const isSettled =
+            Math.abs(targetYaw - cameraYaw) < 0.001 &&
+            Math.abs(targetPitch - cameraPitch) < 0.001 &&
+            Math.abs(yawVelocity) < 0.0001 &&
+            Math.abs(pitchVelocity) < 0.0001;
+          if (isSettled && !isDragging && !motionPreference.matches) {
+            targetYaw += elapsed * 0.0012 / 1000;
+          }
+
+          cameraYaw += (targetYaw - cameraYaw) * 0.16;
+          cameraPitch += (targetPitch - cameraPitch) * 0.16;
+          if (!isDragging) {
+            targetYaw += yawVelocity;
+            targetPitch += pitchVelocity;
+            yawVelocity *= 0.92;
+            pitchVelocity *= 0.92;
+          }
+
+          const cosYaw = Math.cos(cameraYaw);
+          const sinYaw = Math.sin(cameraYaw);
+          const cosPitch = Math.cos(cameraPitch);
+          const sinPitch = Math.sin(cameraPitch);
+          const width = window.innerWidth;
+          const height = window.innerHeight;
+          const mobile = width <= 600;
+          const centerX = width / 2;
+          const centerY = height * (mobile ? 0.43 : 0.44);
+          const focalLength = Math.min(width, height) * 0.78;
+          const lookX = -Math.sin(cameraYaw);
+          const lookY = -Math.sin(cameraPitch);
+          cosmicDepth.style.setProperty("--depth-parallax-x", `${lookX * 12}px`);
+          cosmicDepth.style.setProperty("--depth-parallax-y", `${lookY * 12}px`);
+          backgroundCanvas.style.setProperty("--parallax-x", `${lookX * 5}px`);
+          backgroundCanvas.style.setProperty("--parallax-y", `${lookY * 5}px`);
+          nebulae.forEach((nebula, index) => {
+            const depth = index === 0 ? 20 : 26;
+            nebula.style.setProperty("--parallax-x", `${lookX * depth}px`);
+            nebula.style.setProperty("--parallax-y", `${lookY * depth}px`);
+          });
+          distantGalaxies.forEach((galaxy, index) => {
+            const depth = 7 + index * 2;
+            galaxy.style.setProperty("--parallax-x", `${lookX * depth}px`);
+            galaxy.style.setProperty("--parallax-y", `${lookY * depth}px`);
+          });
+
+          stars.querySelectorAll(".star").forEach((star) => {
+            const index = Number(star.dataset.sphereIndex || 0);
+            const point = layoutFor(index);
+            const relativeZ = point.z - cameraZ;
+            const depthAfterYaw = -point.x * sinYaw + relativeZ * cosYaw;
+            const rotatedX = point.x * cosYaw + relativeZ * sinYaw;
+            const depth = point.y * sinPitch + depthAfterYaw * cosPitch;
+            const rotatedY = point.y * cosPitch - depthAfterYaw * sinPitch;
+            if (depth <= 0.8) {
+              star.style.visibility = "hidden";
+              return;
+            }
+            star.style.visibility = "visible";
+            const perspective = focalLength / depth;
+            const hitRadius = mobile ? 14 : 26;
+            const screenX = centerX + rotatedX * perspective;
+            const screenY = centerY + rotatedY * perspective;
+            const targetSize = mobile
+              ? 20 + Math.min(12, 72 / depth)
+              : 24 + Math.min(16, 96 / depth);
+            const hitSize = Math.round(targetSize);
+            const screenSize = Math.max(28, Math.min(54, hitSize * perspective / 40));
+            const normalizedDepth = Math.max(0, Math.min(1, 1 - depth / 40));
+            const depthScale = 0.82 + normalizedDepth * 0.34;
+            const depthBlur = Math.max(0, (0.18 - normalizedDepth) * 0.3);
+            star.style.left = `${screenX - screenSize / 2}px`;
+            star.style.top = `${screenY - screenSize / 2}px`;
+            star.style.width = `${screenSize}px`;
+            star.style.height = `${screenSize}px`;
+            star.style.setProperty("--star-hit-size", `${screenSize}px`);
+            star.style.setProperty("--depth-scale", depthScale.toFixed(3));
+            star.style.setProperty("--depth-blur", `${depthBlur.toFixed(2)}px`);
+            star.style.zIndex = String(20 + Math.round((depth + 1) * 40));
+            star.style.opacity = `${0.72 + normalizedDepth * 0.28}`;
+          });
+
+          const isSettling =
+            Math.abs(targetYaw - cameraYaw) > 0.001 ||
+            Math.abs(targetPitch - cameraPitch) > 0.001 ||
+            Math.abs(yawVelocity) > 0.0001 ||
+            Math.abs(pitchVelocity) > 0.0001;
+          if (isSettling) {
+            scheduleProjection();
+          } else if (!isDragging && !motionPreference.matches && idleProjectionTimer === null) {
+            idleProjectionTimer = window.setTimeout(() => {
+              idleProjectionTimer = null;
+              scheduleProjection();
+            }, 32);
+          }
+        }
+
+        window.addEventListener("pointermove", (event) => {
+          if (event.target.closest(".wish-form, .wish-popover, .star-count")) return;
+
+          if (isDragging && dragStart) {
+            const deltaX = event.clientX - dragStart.x;
+            const deltaY = event.clientY - dragStart.y;
+            const nextYaw = dragStart.yaw - deltaX * 0.007;
+            const pitchLimit = Math.PI / 2 - 0.02;
+            const nextPitch = Math.max(-pitchLimit, Math.min(pitchLimit, dragStart.pitch + deltaY * 0.005));
+            yawVelocity = (nextYaw - targetYaw) * 0.12;
+            pitchVelocity = (nextPitch - targetPitch) * 0.12;
+            targetYaw = nextYaw;
+            targetPitch = nextPitch;
+            scheduleProjection();
+          }
+        }, { passive: true });
+
+        window.addEventListener("pointerdown", (event) => {
+          if (event.target.closest(".wish-form, .wish-popover, .star-count, .star")) return;
+          if (idleProjectionTimer !== null) {
+            window.clearTimeout(idleProjectionTimer);
+            idleProjectionTimer = null;
+          }
+          isDragging = true;
+          document.body.classList.add("is-dragging");
+          yawVelocity = 0;
+          pitchVelocity = 0;
+          dragStart = { x: event.clientX, y: event.clientY, yaw: targetYaw, pitch: targetPitch };
+        });
+
+        window.addEventListener("pointerup", () => {
+          isDragging = false;
+          document.body.classList.remove("is-dragging");
+          dragStart = null;
+          scheduleProjection();
+        });
+
+        window.addEventListener("pointercancel", () => {
+          isDragging = false;
+          document.body.classList.remove("is-dragging");
+          dragStart = null;
+          scheduleProjection();
+        });
+
+        window.addEventListener("keydown", (event) => {
+          if (event.target.closest("textarea, input")) return;
+          if (event.key === "ArrowLeft") targetYaw -= 0.12;
+          if (event.key === "ArrowRight") targetYaw += 0.12;
+          const pitchLimit = Math.PI / 2 - 0.02;
+          if (event.key === "ArrowUp") targetPitch = Math.max(-pitchLimit, targetPitch - 0.10);
+          if (event.key === "ArrowDown") targetPitch = Math.min(pitchLimit, targetPitch + 0.10);
+          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+            event.preventDefault();
+            scheduleProjection();
+          }
+        });
+
+        stars.addEventListener("click", (event) => {
+          const clickedStar = event.target instanceof Element ? event.target.closest(".star") : null;
+          if (!clickedStar) return;
+
+          let selectedStar = clickedStar;
+          if (event.detail !== 0) {
+            let nearestDistance = Infinity;
+            stars.querySelectorAll(".star").forEach((candidate) => {
+              const bounds = candidate.getBoundingClientRect();
+              const deltaX = event.clientX - (bounds.left + bounds.width / 2);
+              const deltaY = event.clientY - (bounds.top + bounds.height / 2);
+              const distance = deltaX * deltaX + deltaY * deltaY;
+              if (distance < nearestDistance) {
+                nearestDistance = distance;
+                selectedStar = candidate;
+              }
+            });
+          }
+
+          showWish(selectedStar, wishForStar.get(selectedStar));
+        });
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const message = input.value.trim();
+          if (!message) {
+            input.focus();
+            return;
+          }
+
+          wishes.push({ message, createdAt: new Date().toISOString() });
+          wishes = wishes.slice(-300);
+          const newPoint = layoutFor(sampleWishes.length + wishes.length - 1);
+          const distanceAhead = 12;
+          newPoint.x = -distanceAhead * Math.cos(targetPitch) * Math.sin(targetYaw);
+          newPoint.y = distanceAhead * Math.sin(targetPitch);
+          newPoint.z = cameraZ + distanceAhead * Math.cos(targetPitch) * Math.cos(targetYaw);
+          const wasSaved = saveWishes();
+          renderStars(wishes.length - 1);
+          scheduleProjection();
+          input.value = "";
+          input.style.height = "";
+          hint.hidden = true;
+          showSphereGuideMessage(wasSaved
+            ? "Din stjärna lyser nu i galaxen."
+            : "Hälsningen syns i galaxen men kunde inte sparas i webbläsaren.");
+          announcement.textContent = `Din hälsning har blivit en stjärna. ${count.textContent}.`;
+        });
+
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            form.requestSubmit();
+          }
+        });
+
+        input.addEventListener("input", () => {
+          input.style.height = "auto";
+          input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+          hint.textContent = "";
+          hint.hidden = true;
+        });
+
+        document.addEventListener("click", (event) => {
+          if (!(event.target instanceof Element) || !event.target.closest(".star, .wish-popover")) {
+            popover.hidden = true;
+          }
+        });
+
+        let resizeFrame;
+        window.addEventListener("resize", () => {
+          window.cancelAnimationFrame(resizeFrame);
+          resizeFrame = window.requestAnimationFrame(() => {
+            renderStarfield();
+            starLayouts.clear();
+            renderStars();
+            projectStars();
+            popover.hidden = true;
+          });
+        }, { passive: true });
+
+        motionPreference.addEventListener("change", (event) => {
+          window.clearTimeout(shootingStarTimer);
+          shootingStars.replaceChildren();
+          if (!event.matches) scheduleShootingStar();
+          scheduleProjection();
+        });
+
+        renderStarfield();
+        renderStars();
+        projectStars();
+        scheduleShootingStar();
+      })();
+    </script>
+  </body>
+</html>
